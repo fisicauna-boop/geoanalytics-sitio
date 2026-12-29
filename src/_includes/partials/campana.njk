@@ -1,0 +1,27 @@
+{%- set c = site.campana -%}
+{%- if c and c.activa and c.texto -%}
+<div class="campana" id="campana" data-id="{{ c.id }}" data-desde="{{ c.desde }}" data-hasta="{{ c.hasta }}" role="region" aria-label="{{ c.etiqueta or 'Novedad' }}" hidden>
+  <div class="campana__luces" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="contenedor campana__fila">
+    <p class="campana__texto">{% if c.etiqueta %}<strong class="campana__etiqueta">{{ c.etiqueta }}</strong>{% endif %}<span>{{ c.texto }}</span></p>
+    {% if c.boton and c.enlace %}<a class="campana__boton" href="{{ c.enlace | url }}" data-campana="{{ c.id }}">{{ c.boton }} <span aria-hidden="true">→</span></a>{% endif %}
+    <button type="button" class="campana__cerrar" aria-label="Cerrar aviso">×</button>
+  </div>
+</div>
+<script>
+(function () {
+  var el = document.getElementById("campana");
+  if (!el) return;
+  function dia(s, fin) { var p = (s || "").split("-"); if (p.length < 3) return null; return fin ? new Date(+p[0], p[1] - 1, +p[2], 23, 59, 59) : new Date(+p[0], p[1] - 1, +p[2]); }
+  var ahora = new Date(), d = dia(el.dataset.desde), h = dia(el.dataset.hasta, true);
+  var clave = "campana-cerrada-" + el.dataset.id, cerrada = false;
+  try { cerrada = localStorage.getItem(clave) === "1"; } catch (e) {}
+  if ((d && ahora < d) || (h && ahora > h) || cerrada) return;
+  el.hidden = false;
+  el.querySelector(".campana__cerrar").addEventListener("click", function () {
+    el.hidden = true;
+    try { localStorage.setItem(clave, "1"); } catch (e) {}
+  });
+})();
+</script>
+{%- endif -%}

@@ -16,6 +16,7 @@
 </head>
 <body class="{{ clase_body }}" data-base="{{ '/' | url }}">
 <a class="saltar" href="#contenido">Saltar al contenido</a>
+{% include "partials/campana.njk" %}
 {% include "partials/encabezado.njk" %}
 <main id="contenido">
 {% block contenido %}{{ content | safe }}{% endblock %}

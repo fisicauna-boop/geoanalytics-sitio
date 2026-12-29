@@ -330,6 +330,40 @@ content:
             label: Planilla de Google para registrar consultas y cotizaciones (opcional)
             type: string
             description: URL de la aplicación web de Apps Script (termina en /exec). Ver GUIA.md, sección 2.4.
+      - name: campana
+        label: Franja de campaña (arriba de todas las páginas)
+        type: object
+        description: Se muestra sola entre las fechas «desde» y «hasta» (inclusive). Fuera de ese rango no aparece.
+        fields:
+          - name: activa
+            label: Activa
+            type: boolean
+          - name: id
+            label: Identificador
+            type: string
+            description: Cámbielo en cada campaña nueva para que vuelva a verse aunque el visitante haya cerrado la anterior.
+          - name: desde
+            label: Mostrar desde (AAAA-MM-DD)
+            type: string
+          - name: hasta
+            label: Mostrar hasta (AAAA-MM-DD, inclusive)
+            type: string
+          - name: etiqueta
+            label: Etiqueta destacada
+            type: string
+          - name: texto
+            label: Mensaje
+            type: text
+          - name: boton
+            label: Texto del botón
+            type: string
+          - name: enlace
+            label: Enlace del botón
+            type: string
+          - name: tema_formulario
+            label: Tema que se agrega al formulario de contacto
+            type: string
+            description: Aparece como opción en el formulario y se preselecciona al llegar desde el botón (?tema=diagnostico).
       - name: analitica
         label: Estadísticas de visitas
         type: object
