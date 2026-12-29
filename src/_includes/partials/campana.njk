@@ -1,13 +1,18 @@
 {%- set c = site.campana -%}
 {%- if c and c.activa and c.texto -%}
-<div class="campana" id="campana" data-id="{{ c.id }}" data-desde="{{ c.desde }}" data-hasta="{{ c.hasta }}" role="region" aria-label="{{ c.etiqueta or 'Novedad' }}" hidden>
-  <div class="campana__luces" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="campana" id="campana" data-id="{{ c.id }}" data-desde="{{ c.desde }}" data-hasta="{{ c.hasta }}" data-fuegos="{{ 'si' if c.fuegos else 'no' }}" role="region" aria-label="Novedades {{ c.etiqueta }}" hidden>
+  <canvas class="campana__chispas" aria-hidden="true"></canvas>
   <div class="contenedor campana__fila">
-    <p class="campana__texto">{% if c.etiqueta %}<strong class="campana__etiqueta">{{ c.etiqueta }}</strong>{% endif %}<span>{{ c.texto }}</span></p>
+    {% if c.etiqueta %}<button type="button" class="campana__anio" title="¡Más fuegos!" aria-label="Lanzar fuegos artificiales">{% for d in c.etiqueta %}<span style="--i:{{ loop.index0 }}">{{ d }}</span>{% endfor %}</button>{% endif %}
+    <div class="campana__cuerpo">
+      <p class="campana__texto" data-previo="{{ c.texto_previo }}" data-final="{{ c.texto }}">{{ c.texto }}</p>
+      <p class="campana__cuenta" hidden aria-live="off"><span data-u="d">0</span><small>días</small><span data-u="h">00</span><small>h</small><span data-u="m">00</span><small>min</small><span data-u="s">00</span><small>s</small><em>para 2027</em></p>
+    </div>
     {% if c.boton and c.enlace %}<a class="campana__boton" href="{{ c.enlace | url }}" data-campana="{{ c.id }}">{{ c.boton }} <span aria-hidden="true">→</span></a>{% endif %}
     <button type="button" class="campana__cerrar" aria-label="Cerrar aviso">×</button>
   </div>
 </div>
+<canvas class="fuegos" id="fuegos" aria-hidden="true" hidden></canvas>
 <script>
 (function () {
   var el = document.getElementById("campana");
@@ -18,8 +23,92 @@
   try { cerrada = localStorage.getItem(clave) === "1"; } catch (e) {}
   if ((d && ahora < d) || (h && ahora > h) || cerrada) return;
   el.hidden = false;
+  var quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---- Cuenta regresiva hasta la medianoche del año nuevo ----
+  var anio = parseInt((el.querySelector(".campana__anio") || {}).textContent, 10) || (ahora.getFullYear() + 1);
+  var meta = new Date(anio, 0, 1, 0, 0, 0);
+  var texto = el.querySelector(".campana__texto"), cuenta = el.querySelector(".campana__cuenta");
+  function dos(n) { return (n < 10 ? "0" : "") + n; }
+  function tic() {
+    var falta = meta - new Date();
+    if (falta <= 0) {
+      cuenta.hidden = true; texto.textContent = texto.dataset.final;
+      if (tic.corriendo) { clearInterval(tic.corriendo); tic.corriendo = null; festejar(true); }
+      return;
+    }
+    if (texto.dataset.previo) texto.textContent = texto.dataset.previo;
+    cuenta.hidden = false;
+    var s = Math.floor(falta / 1000);
+    cuenta.querySelector('[data-u="d"]').textContent = Math.floor(s / 86400);
+    cuenta.querySelector('[data-u="h"]').textContent = dos(Math.floor(s % 86400 / 3600));
+    cuenta.querySelector('[data-u="m"]').textContent = dos(Math.floor(s % 3600 / 60));
+    cuenta.querySelector('[data-u="s"]').textContent = dos(s % 60);
+  }
+  if (meta > ahora) { tic(); tic.corriendo = setInterval(tic, 1000); } else { cuenta.hidden = true; }
+
+  // ---- Chispas suaves dentro de la franja ----
+  var cv = el.querySelector(".campana__chispas"), cx = cv.getContext && cv.getContext("2d");
+  var colores = ["#00C2C7", "#39D98A", "#007BFF", "#FFFFFF", "#7FE3E6", "#FFD166"];
+  if (cx && !quieto) {
+    var pts = [];
+    function medir() { cv.width = el.offsetWidth * devicePixelRatio; cv.height = el.offsetHeight * devicePixelRatio; }
+    medir(); addEventListener("resize", medir);
+    for (var i = 0; i < 46; i++) pts.push({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.8, v: 0.15 + Math.random() * 0.5, f: Math.random() * 6.3, c: colores[i % colores.length] });
+    (function anim(t) {
+      if (el.hidden) return;
+      cx.clearRect(0, 0, cv.width, cv.height);
+      for (var j = 0; j < pts.length; j++) {
+        var q = pts[j]; q.y -= q.v / 900; if (q.y < -0.05) { q.y = 1.05; q.x = Math.random(); }
+        var a = 0.35 + 0.65 * Math.abs(Math.sin(t / 700 + q.f));
+        cx.globalAlpha = a; cx.fillStyle = q.c; cx.beginPath();
+        cx.arc(q.x * cv.width, q.y * cv.height, q.r * devicePixelRatio, 0, 6.283); cx.fill();
+      }
+      requestAnimationFrame(anim);
+    })(0);
+  }
+
+  // ---- Fuegos artificiales a pantalla completa (no bloquean clics) ----
+  var fc = document.getElementById("fuegos"), fx = fc && fc.getContext && fc.getContext("2d"), part = [], activo = false;
+  var vivos = ["#007BFF", "#00C2C7", "#39D98A", "#FFB020", "#FF5C8A", "#7A5CFF"];
+  function lanzar(x, y) {
+    var col = vivos[Math.floor(Math.random() * vivos.length)], n = 70 + Math.floor(Math.random() * 40);
+    for (var i = 0; i < n; i++) {
+      var ang = Math.random() * 6.283, vel = (1.5 + Math.random() * 4.5) * devicePixelRatio;
+      part.push({ x: x, y: y, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel, vida: 1, c: Math.random() < 0.2 ? "#FFD166" : col, r: 1.2 + Math.random() * 1.8 });
+    }
+  }
+  function cuadro() {
+    fx.globalCompositeOperation = "destination-out"; fx.fillStyle = "rgba(0,0,0,.35)"; fx.fillRect(0, 0, fc.width, fc.height);
+    fx.globalCompositeOperation = "source-over";
+    for (var i = part.length - 1; i >= 0; i--) {
+      var p = part[i]; p.vx *= 0.985; p.vy = p.vy * 0.985 + 0.06; p.x += p.vx; p.y += p.vy; p.vida -= 0.011;
+      if (p.vida <= 0) { part.splice(i, 1); continue; }
+      fx.globalAlpha = p.vida; fx.fillStyle = p.c; fx.beginPath(); fx.arc(p.x, p.y, p.r * 1.3 * devicePixelRatio, 0, 6.283); fx.fill();
+    }
+    if (part.length) requestAnimationFrame(cuadro); else { activo = false; fc.hidden = true; }
+  }
+  function festejar(grande) {
+    if (!fx || quieto) return;
+    fc.width = innerWidth * devicePixelRatio; fc.height = innerHeight * devicePixelRatio; fc.hidden = false;
+    var total = grande ? 9 : 5;
+    for (var k = 0; k < total; k++) setTimeout(function () {
+      lanzar(fc.width * (0.15 + Math.random() * 0.7), fc.height * (0.12 + Math.random() * 0.38));
+      if (!activo) { activo = true; requestAnimationFrame(cuadro); }
+    }, k * 380 + Math.random() * 200);
+  }
+  var btn = el.querySelector(".campana__anio");
+  if (btn) btn.addEventListener("click", function () { festejar(false); });
+  // En la portada, una vez por día y por visitante
+  var hoy = new Date().toDateString(), claveF = "campana-fuegos-" + el.dataset.id, ya = false;
+  try { ya = localStorage.getItem(claveF) === hoy; } catch (e) {}
+  if (el.dataset.fuegos === "si" && !ya && document.body.classList.contains("pagina-inicio")) {
+    setTimeout(function () { festejar(true); }, 700);
+    try { localStorage.setItem(claveF, hoy); } catch (e) {}
+  }
+
   el.querySelector(".campana__cerrar").addEventListener("click", function () {
-    el.hidden = true;
+    el.hidden = true; if (tic.corriendo) clearInterval(tic.corriendo);
     try { localStorage.setItem(clave, "1"); } catch (e) {}
   });
 })();

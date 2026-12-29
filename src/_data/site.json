@@ -28,12 +28,14 @@
   "campana": {
     "activa": true,
     "id": "bienvenida-2027",
-    "desde": "2026-12-31",
+    "desde": "2026-12-30",
     "hasta": "2027-01-31",
-    "etiqueta": "Bienvenido 2027",
-    "texto": "Empiece el año sabiendo dónde crecer: pida su diagnóstico territorial sin costo hasta el 31 de enero.",
+    "etiqueta": "2027",
+    "texto": "¡Feliz 2027! Empiece el año sabiendo dónde crecer: pida su diagnóstico territorial sin costo hasta el 31 de enero.",
     "boton": "Solicitar diagnóstico",
     "enlace": "/contacto/?tema=diagnostico&detalle=Quisiera%20solicitar%20el%20diagn%C3%B3stico%20territorial%20sin%20costo.%0AEmpresa%3A%0ARubro%3A%0ACiudades%20o%20zonas%20donde%20opera%3A%0ACantidad%20de%20locales%20o%20vendedores%3A",
-    "tema_formulario": "Diagnóstico territorial sin costo (campaña 2027)"
+    "tema_formulario": "Diagnóstico territorial sin costo (campaña 2027)",
+    "texto_previo": "¡Ya llega 2027! Empiece el año sabiendo dónde crecer: diagnóstico territorial sin costo hasta el 31 de enero.",
+    "fuegos": true
   }
 }

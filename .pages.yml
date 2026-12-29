@@ -351,9 +351,15 @@ content:
           - name: etiqueta
             label: Etiqueta destacada
             type: string
+          - name: texto_previo
+            label: Mensaje antes de la fecha especial (con cuenta regresiva, opcional)
+            type: text
           - name: texto
             label: Mensaje
             type: text
+          - name: fuegos
+            label: Fuegos artificiales al entrar a la portada
+            type: boolean
           - name: boton
             label: Texto del botón
             type: string
